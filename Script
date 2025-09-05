@@ -1,0 +1,204 @@
+--[[
+UI-Only Key Interface for Roblox Executors
+- Crea una finestra con:
+  1) "Insert key" (barra superiore con textbox)
+  2) "Verify Key" (bottone)
+  3) "Copy link to get key" (bottone che copia nella clipboard)
+- Se la chiave NON è esattamente "Key_FOI34OKCV9WSIKNWEM4", mostra "Invalid key".
+- Solo estetica: nessuna altra funzione o esecuzione.
+- Pensato per esecutori: usa setclipboard() se disponibile.
+]]
+
+local CORRECT_KEY = "Key_FOI34OKCV9WSIKNWEM4"
+local KEY_LINK    = "link-target.net/1393444/fINxXigHcUYW"
+
+-- Pulizia UI precedente, se c'è
+local coregui = game:GetService("CoreGui")
+local existing = coregui:FindFirstChild("KeyOnly_UI")
+if existing then
+    existing:Destroy()
+end
+
+-- Helper: parent sicuro (preferisci CoreGui)
+local parentGui = coregui
+
+-- Creazione ScreenGui
+local sg = Instance.new("ScreenGui")
+sg.Name = "KeyOnly_UI"
+sg.ResetOnSpawn = false
+sg.IgnoreGuiInset = true
+sg.Parent = parentGui
+
+-- Contenitore principale
+local frame = Instance.new("Frame")
+frame.Name = "Main"
+frame.Size = UDim2.new(0, 360, 0, 180)
+frame.Position = UDim2.new(0.5, -180, 0.5, -90)
+frame.BackgroundColor3 = Color3.fromRGB(24, 24, 28)
+frame.BorderSizePixel = 0
+frame.Parent = sg
+
+-- Bordo e angoli
+local stroke = Instance.new("UIStroke")
+stroke.Thickness = 1
+stroke.Color = Color3.fromRGB(70, 70, 80)
+stroke.Parent = frame
+
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 12)
+corner.Parent = frame
+
+local padding = Instance.new("UIPadding")
+padding.PaddingTop = UDim.new(0, 14)
+padding.PaddingBottom = UDim.new(0, 14)
+padding.PaddingLeft = UDim.new(0, 14)
+padding.PaddingRight = UDim.new(0, 14)
+padding.Parent = frame
+
+local layout = Instance.new("UIListLayout")
+layout.FillDirection = Enum.FillDirection.Vertical
+layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+layout.VerticalAlignment = Enum.VerticalAlignment.Top
+layout.Padding = UDim.new(0, 10)
+layout.Parent = frame
+
+-- Titolo / barra superiore "Insert key"
+local title = Instance.new("TextLabel")
+title.Name = "TitleBar"
+title.Size = UDim2.new(1, -0, 0, 28)
+title.BackgroundColor3 = Color3.fromRGB(32, 32, 38)
+title.Text = "Insert key"
+title.TextColor3 = Color3.fromRGB(235, 235, 245)
+title.Font = Enum.Font.GothamBold
+title.TextSize = 16
+title.Parent = frame
+
+local titleCorner = Instance.new("UICorner")
+titleCorner.CornerRadius = UDim.new(0, 8)
+titleCorner.Parent = title
+
+-- Casella di testo per la key
+local keyBox = Instance.new("TextBox")
+keyBox.Name = "KeyBox"
+keyBox.Size = UDim2.new(1, 0, 0, 36)
+keyBox.BackgroundColor3 = Color3.fromRGB(40, 40, 48)
+keyBox.PlaceholderText = "Paste or type your key here"
+keyBox.Text = ""
+keyBox.ClearTextOnFocus = false
+keyBox.TextColor3 = Color3.fromRGB(235, 235, 245)
+keyBox.PlaceholderColor3 = Color3.fromRGB(150, 150, 160)
+keyBox.TextSize = 16
+keyBox.Font = Enum.Font.Gotham
+keyBox.Parent = frame
+
+local keyCorner = Instance.new("UICorner")
+keyCorner.CornerRadius = UDim.new(0, 8)
+keyCorner.Parent = keyBox
+
+-- Bottone Verify Key
+local verifyBtn = Instance.new("TextButton")
+verifyBtn.Name = "VerifyBtn"
+verifyBtn.Size = UDim2.new(1, 0, 0, 36)
+verifyBtn.BackgroundColor3 = Color3.fromRGB(60, 60, 255)
+verifyBtn.Text = "Verify Key"
+verifyBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+verifyBtn.TextSize = 16
+verifyBtn.Font = Enum.Font.GothamBold
+verifyBtn.AutoButtonColor = true
+verifyBtn.Parent = frame
+
+local verifyCorner = Instance.new("UICorner")
+verifyCorner.CornerRadius = UDim.new(0, 8)
+verifyCorner.Parent = verifyBtn
+
+-- Bottone Copy link to get key
+local copyBtn = Instance.new("TextButton")
+copyBtn.Name = "CopyLinkBtn"
+copyBtn.Size = UDim2.new(1, 0, 0, 36)
+copyBtn.BackgroundColor3 = Color3.fromRGB(52, 52, 60)
+copyBtn.Text = "Copy link to get key"
+copyBtn.TextColor3 = Color3.fromRGB(235, 235, 245)
+copyBtn.TextSize = 16
+copyBtn.Font = Enum.Font.GothamBold
+copyBtn.AutoButtonColor = true
+copyBtn.Parent = frame
+
+local copyCorner = Instance.new("UICorner")
+copyCorner.CornerRadius = UDim.new(0, 8)
+copyCorner.Parent = copyBtn
+
+-- Etichetta di stato
+local statusLabel = Instance.new("TextLabel")
+statusLabel.Name = "Status"
+statusLabel.Size = UDim2.new(1, 0, 0, 24)
+statusLabel.BackgroundTransparency = 1
+statusLabel.Text = ""
+statusLabel.TextColor3 = Color3.fromRGB(255, 95, 95) -- rosso per errori
+statusLabel.TextSize = 14
+statusLabel.Font = Enum.Font.Gotham
+statusLabel.Parent = frame
+
+-- Trascinamento finestra
+do
+    local dragging = false
+    local dragStart, startPos
+    local UIS = game:GetService("UserInputService")
+
+    local function update(input)
+        local delta = input.Position - dragStart
+        frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+    end
+
+    frame.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            dragStart = input.Position
+            startPos = frame.Position
+            input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then
+                    dragging = false
+                end
+            end)
+        end
+    end)
+
+    frame.InputChanged:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+            if dragging then
+                update(input)
+            end
+        end
+    end)
+end
+
+-- Logica Verify
+verifyBtn.MouseButton1Click:Connect(function()
+    local typed = (keyBox.Text or "")
+    if typed == CORRECT_KEY then
+        statusLabel.Text = "Valid key."
+        statusLabel.TextColor3 = Color3.fromRGB(95, 255, 120)
+    else
+        statusLabel.Text = "Invalid key."
+        statusLabel.TextColor3 = Color3.fromRGB(255, 95, 95)
+    end
+end)
+
+-- Logica Copy Link
+copyBtn.MouseButton1Click:Connect(function()
+    local ok = false
+    if typeof(setclipboard) == "function" then
+        setclipboard(KEY_LINK)
+        ok = true
+    elseif typeof(toclipboard) == "function" then
+        toclipboard(KEY_LINK)
+        ok = true
+    end
+
+    if ok then
+        statusLabel.Text = "Link copied to clipboard."
+        statusLabel.TextColor3 = Color3.fromRGB(95, 255, 120)
+    else
+        statusLabel.Text = "Clipboard API not available in this executor."
+        statusLabel.TextColor3 = Color3.fromRGB(255, 200, 95)
+    end
+end)
